@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>परवरिश फास्ट फूड</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; background: #fff8f2; color: #222; }
+    #splash {
+      position: fixed; inset: 0; background: #b91c1c; color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 20px; z-index: 999;
+    }
+    #splash h1 { margin: 0 0 8px; font-size: 28px; }
+    #splash p { margin: 0 0 18px; opacity: 0.95; }
+    #splash button {
+      background: #facc15; color: #111; border: none; padding: 12px 22px;
+      border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer;
+    }
+    .hidden { display: none !important; }
+    header {
+      background: #b91c1c; color: #fff; padding: 14px 16px;
+      position: sticky; top: 0; z-index: 10;
+    }
+    header h2 { margin: 0; font-size: 20px; }
+    .container { max-width: 700px; margin: auto; padding: 14px; padding-bottom: 110px; }
+    .item {
+      background: #fff; border: 1px solid #f3d5c5; border-radius: 10px;
+      padding: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .item-name { font-weight: bold; font-size: 16px; }
+    .item-price { color: #b91c1c; font-weight: bold; margin-top: 4px; }
+    .controls button {
+      background: #ea580c; color: #fff; border: none; border-radius: 6px;
+      padding: 6px 12px; font-size: 15px; cursor: pointer; margin-left: 6px;
+    }
+    .box {
+      background: #fff; border: 1px solid #f3d5c5; border-radius: 10px;
+      padding: 12px; margin-top: 14px;
+    }
+    input, textarea {
+      width: 100%; padding: 10px; margin-top: 6px; margin-bottom: 10px;
+      border: 1px solid #ccc; border-radius: 8px; font-size: 14px;
+    }
+    .order-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+      border-top: 2px solid #ea580c; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .order-btn {
+      background: #16a34a; color: #fff; border: none; padding: 10px 16px;
+      border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer;
+    }
+    .loc-btn {
+      background: #2563eb; color: #fff; border: none; padding: 8px 12px;
+      border-radius: 7px; font-size: 13px; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="splash">
+    <h1>परवरिश फास्ट फूड</h1>
+    <p>गरमागरम स्नैक्स • कॉम्बो • ठंडी कॉफी • फास्ट ऑर्डर</p>
+    <button onclick="openMenu()">मेनू देखें</button>
+  </div>
+
+  <div id="app" class="hidden">
+    <header>
+      <h2>परवरिश फास्ट फूड — मेनू</h2>
+    </header>
+
+    <div class="container">
+      <div id="menu-list"></div>
+
+      <div class="box">
+        <strong>ग्राहक की जानकारी व लोकेशन</strong>
+        <input type="text" id="cust-name" placeholder="आपका नाम" />
+        <input type="tel" id="cust-phone" placeholder="मोबाइल नंबर" />
+        <textarea id="cust-address" rows="2" placeholder="पता / लैंडमार्क"></textarea>
+        <button type="button" class="loc-btn" onclick="getLocation()">📍 लोकेशन लिंक जोड़ें</button>
+        <input type="text" id="loc-link" placeholder="गूगल मैप लोकेशन लिंक (यहाँ आएगा)" readonly />
+      </div>
+    </div>
+
+    <div class="order-bar">
+      <div><strong>कुल: ₹<span id="total">0</span></strong></div>
+      <button type="button" class="order-btn" onclick="placeOrder()">ऑर्डर कन्फ़र्म करें</button>
+    </div>
+  </div>
+
+  <script>
+    const items = [
+      { id: 1, name: "आलू टिक्की बर्गर", price: 50 },
+      { id: 2, name: "चीज़ बर्गर", price: 80 },
+      { id: 3, name: "क्रिस्पी फ्रेंच फ्राइज़", price: 60 },
+      { id: 4, name: "पनीर रोल", price: 90 },
+      { id: 5, name: "कोल्ड कॉफी", price: 70 },
+      { id: 6, name: "स्नैक्स कॉम्बो", price: 140 }
+    ];
+
+    const cart = {};
+
+    function openMenu() {
+      document.getElementById("splash").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+    }
+
+    setTimeout(openMenu, 1500);
+
+    function renderMenu() {
+      const box = document.getElementById("menu-list");
+      box.innerHTML = items.map(item => `
+        <div class="item">
+          <div>
+            <div class="item-name">${item.name}</div>
+            <div class="item-price">₹${item.price}</div>
+          </div>
+          <div class="controls">
+            <button onclick="changeQty(${item.id}, -1)">-</button>
+            <span id="qty-${item.id}">${cart[item.id] || 0}</span>
+            <button onclick="changeQty(${item.id}, 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function changeQty(id, delta) {
+      const next = (cart[id] || 0) + delta;
+      cart[id] = next > 0 ? next : 0;
+      document.getElementById("qty-" + id).innerText = cart[id];
+      updateTotal();
+    }
+
+    function updateTotal() {
+      let sum = 0;
+      for (const item of items) {
+        sum += (cart[item.id] || 0) * item.price;
+      }
+      document.getElementById("total").innerText = sum;
+    }
+
+    function getLocation() {
+      if (!navigator.geolocation) {
+        alert("इस डिवाइस में लोकेशन सपोर्ट नहीं है।");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          const lat = pos.coords.latitude;
+          const lon = pos.coords.longitude;
+          document.getElementById("loc-link").value = `https://maps.google.com/?q=${lat},${lon}`;
+        },
+        () => alert("लोकेशन अनुमति दें या पता लिख दें।")
+      );
+    }
+
+    function placeOrder() {
+      const total = Number(document.getElementById("total").innerText);
+      const name = document.getElementById("cust-name").value.trim();
+      if (total <= 0) {
+        alert("कृपया मेनू से कम से कम एक आइटम चुनें।");
+        return;
+      }
+      if (!name) {
+        alert("कृपया अपना नाम लिखें।");
+        return;
+      }
+      alert("धन्यवाद " + name + "! आपका ₹" + total + " का ऑर्डर तैयार किया जा रहा है।");
+    }
+
+    renderMenu();
+  </script>
+</body>
+          </html>
+          
